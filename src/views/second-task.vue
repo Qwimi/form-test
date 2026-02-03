@@ -98,6 +98,7 @@ const send = () => {
 
 const handleReset = () => {
   reset()
+  headers.value = {}
   body.value = {}
   selectedFile.value = null
 }
