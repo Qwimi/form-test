@@ -7,3 +7,5 @@ export interface Validator<T> {
 export type ValidationSchema<T> = {
     [K in keyof T]?: Validator<T[K]>
 }
+
+export type ApiMethod = 'get' | 'post' | 'put' | 'delete' | 'patch'
