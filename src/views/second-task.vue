@@ -21,7 +21,6 @@
           <div>
             <n-text strong>Тело запроса</n-text>
             <Vue3JsonEditor v-model="body" @json-change="onBodyChange" />
-
           </div>
 
           <div>
@@ -35,9 +34,7 @@
             <n-button type="primary" :loading="status === 'pending'" @click="send">
               Отправить запрос
             </n-button>
-            <n-button @click="handleReset">
-              Очистить
-            </n-button>
+            <n-button @click="handleReset"> Очистить </n-button>
           </n-flex>
         </n-space>
       </n-card>
@@ -48,7 +45,7 @@
         <n-space vertical>
           <n-tag :type="statusType">Статус: {{ status }}</n-tag>
           <n-text strong>Ответ</n-text>
-          <pre style="background: #f4f4f4; padding: 10px; border-radius: 4px;">
+          <pre style="background: #f4f4f4; padding: 10px; border-radius: 4px">
             {{ data }}
           </pre>
 
@@ -76,12 +73,7 @@ const selectedFile = ref<File | null>(null)
 
 const payload = computed(() => ({ ...body.value, file: selectedFile.value }))
 
-const { data, error, status, execute, reset } = useApiRequest(
-  url,
-  method,
-  headers,
-  payload
-)
+const { data, error, status, execute, reset } = useApiRequest(url, method, headers, payload)
 
 const methodOptions = [
   { label: 'GET', value: 'get' },

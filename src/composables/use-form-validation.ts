@@ -2,80 +2,74 @@ import type { ValidationSchema } from '@/utils/types'
 import { computed, ref } from 'vue'
 
 export function useFormValidation<T extends Record<string, any>>(
-    formData: T,
-    schema: ValidationSchema<T>
+  formData: T,
+  schema: ValidationSchema<T>,
 ) {
-    type errorObject = Record<keyof T, string | null>
+  type errorObject = Record<keyof T, string | null>
 
-    const errors = ref<errorObject>({} as errorObject)
+  const errors = ref<errorObject>({} as errorObject)
 
+  const isValid = computed(() => {
+    if (Object.values(errors).some(Boolean)) return false
 
-    const isValid = computed(() => {
-        if (Object.values(errors).some(Boolean)) return false
+    for (const field of Object.keys(schema) as Array<keyof T>) {
+      const rules = schema[field]?.getRules()
+      if (!rules) continue
 
-
-        for (const field of Object.keys(schema) as Array<keyof T>) {
-            const rules = schema[field]?.getRules()
-            if (!rules) continue
-
-
-            for (const rule of rules) {
-                const error = rule(formData[field])
-                if (error) return false
-            }
-        }
-
-        return true
-    })
-
-
-    const validateField = (field: keyof T): boolean => {
-        const rules = schema[field]?.getRules()
-
-        if (!rules) {
-            errors.value[field] = null
-            return true
-        }
-
-        for (const rule of rules) {
-            const error = rule(formData[field])
-            if (error) {
-                errors.value[field] = error
-                return false
-            }
-        }
-
-        errors.value[field] = null
-        return true
+      for (const rule of rules) {
+        const error = rule(formData[field])
+        if (error) return false
+      }
     }
 
-    const validateAll = (): boolean => {
-        let valid = true
+    return true
+  })
 
-        for (const field of Object.keys(schema) as Array<keyof T>) {
-            if (!validateField(field)) {
-                valid = false
-            }
-        }
+  const validateField = (field: keyof T): boolean => {
+    const rules = schema[field]?.getRules()
 
-        return valid
+    if (!rules) {
+      errors.value[field] = null
+      return true
     }
 
-    const reset = () => {
-        errors.value = {}
-        Object.assign(
-            formData,
-            Object.fromEntries(
-                Object.keys(formData).map(key => [key, null])
-            ) as T
-        )
+    for (const rule of rules) {
+      const error = rule(formData[field])
+      if (error) {
+        errors.value[field] = error
+        return false
+      }
     }
 
-    return {
-        errors,
-        isValid,
-        validateField,
-        validateAll,
-        reset
+    errors.value[field] = null
+    return true
+  }
+
+  const validateAll = (): boolean => {
+    let valid = true
+
+    for (const field of Object.keys(schema) as Array<keyof T>) {
+      if (!validateField(field)) {
+        valid = false
+      }
     }
+
+    return valid
+  }
+
+  const reset = () => {
+    errors.value = {}
+    Object.assign(
+      formData,
+      Object.fromEntries(Object.keys(formData).map((key) => [key, null])) as T,
+    )
+  }
+
+  return {
+    errors,
+    isValid,
+    validateField,
+    validateAll,
+    reset,
+  }
 }
