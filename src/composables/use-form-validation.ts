@@ -1,23 +1,29 @@
 import type { ValidationSchema } from '@/utils/types'
-import { computed, ref } from 'vue'
+import { computed, ref, unref, type MaybeRef } from 'vue'
 
 export function useFormValidation<T extends Record<string, any>>(
-  formData: T,
+  form: MaybeRef<T>,
   schema: ValidationSchema<T>,
 ) {
-  type errorObject = Record<keyof T, string | null>
+  type ErrorObject = Record<keyof T, string | null>
 
-  const errors = ref<errorObject>({} as errorObject)
+  // Реактивный объект, хранящий данные об ошибках
+  const errors = ref<ErrorObject>({} as ErrorObject)
 
+  const formData = computed(() => unref(form))
+
+  // Проверяем валидная ли форма
   const isValid = computed(() => {
-    if (Object.values(errors).some(Boolean)) return false
+    // Если в объекте с ошибками есть хотя бы одна ошибка - форма не валидна
+    if (Object.values(errors.value).some(Boolean)) return false
 
     for (const field of Object.keys(schema) as Array<keyof T>) {
       const rules = schema[field]?.getRules()
       if (!rules) continue
 
+      // Проходимся по полям, не добавляя ошибки в объект errors, чтобы при инициализации формы не подсвечивались ошибки
       for (const rule of rules) {
-        const error = rule(formData[field])
+        const error = rule(formData.value[field])
         if (error) return false
       }
     }
@@ -25,44 +31,40 @@ export function useFormValidation<T extends Record<string, any>>(
     return true
   })
 
-  const validateField = (field: keyof T): boolean => {
-    const rules = schema[field]?.getRules()
+  // Проверка одного конкретного поля
+  const validateField = (fieldName: keyof T): boolean => {
+    const rules = schema[fieldName]?.getRules()
 
     if (!rules) {
-      errors.value[field] = null
+      errors.value[fieldName] = null
       return true
     }
 
+    // Проходимся по правилам и проверяем поле
     for (const rule of rules) {
-      const error = rule(formData[field])
+      const error = rule(formData.value[fieldName])
+      // Останавливаем проверку, если нашли хотя бы одну ошибку
       if (error) {
-        errors.value[field] = error
+        errors.value[fieldName] = error
         return false
       }
     }
 
-    errors.value[field] = null
+    errors.value[fieldName] = null
     return true
   }
 
-  const validateAll = (): boolean => {
-    let valid = true
+  // Проверка всех полей разом
+  const validateAll = () => {
+    Object.keys(schema).forEach(validateField)
 
-    for (const field of Object.keys(schema) as Array<keyof T>) {
-      if (!validateField(field)) {
-        valid = false
-      }
-    }
-
-    return valid
+    return isValid.value
   }
 
+  // Очищаем объект errors и форму
   const reset = () => {
     errors.value = {}
-    Object.assign(
-      formData,
-      Object.fromEntries(Object.keys(formData).map((key) => [key, null])) as T,
-    )
+    Object.assign(form, Object.fromEntries(Object.keys(form).map((key) => [key, null])) as T)
   }
 
   return {

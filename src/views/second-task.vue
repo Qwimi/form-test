@@ -31,7 +31,7 @@
           </div>
 
           <n-flex>
-            <n-button type="primary" :loading="status === 'pending'" @click="send">
+            <n-button type="primary" :loading="isLoading" @click="execute">
               Отправить запрос
             </n-button>
             <n-button @click="handleReset"> Очистить </n-button>
@@ -44,8 +44,10 @@
       <n-card title="Результат">
         <n-space vertical>
           <n-tag :type="statusType">Статус: {{ status }}</n-tag>
+
           <n-text strong>Ответ</n-text>
-          <pre style="background: #f4f4f4; padding: 10px; border-radius: 4px">
+
+          <pre v-if="data">
             {{ data }}
           </pre>
 
@@ -65,16 +67,19 @@ import { Vue3JsonEditor } from 'vue3-json-editor'
 import type { ApiMethod } from '@/utils/types'
 import type { UploadFileInfo } from 'naive-ui'
 
+// Url, метод и заголовки для композаблы
 const url = ref('https://jsonplaceholder.typicode.com/todos/1')
 const method = ref<ApiMethod>('post')
 const headers = ref<Record<string, string>>({})
-const body = ref<Record<string, any>>({})
-const selectedFile = ref<File | null>(null)
 
+// Текст для body
+const body = ref<Record<string, any>>({})
+// Файл для body
+const selectedFile = ref<File | null>(null)
+// Body с файлом и текстовыми данными
 const payload = computed(() => ({ ...body.value, file: selectedFile.value }))
 
-const { data, error, status, execute, reset } = useApiRequest(url, method, headers, payload)
-
+// Методы запроса
 const methodOptions = [
   { label: 'GET', value: 'get' },
   { label: 'POST', value: 'post' },
@@ -83,6 +88,17 @@ const methodOptions = [
   { label: 'DELETE', value: 'delete' },
 ]
 
+// Меняем заголовки
+const onHeadersChange = (newHeaders: Record<string, string>) => {
+  headers.value = newHeaders
+}
+
+// Меняем текстове данне в body
+const onBodyChange = (newBody: Record<string, any>) => {
+  body.value = newBody
+}
+
+// Меняем файл в body
 const handleFileChange = (fileList: UploadFileInfo[]) => {
   if (fileList.length > 0 && fileList[0]?.file) {
     selectedFile.value = fileList[0].file
@@ -91,11 +107,15 @@ const handleFileChange = (fileList: UploadFileInfo[]) => {
   }
 }
 
-const send = () => {
-  if (!url.value) return
-  execute()
-}
+// Используем композаблу
+const { data, error, status, isLoading, isSuccess, isError, execute, reset } = useApiRequest(
+  url,
+  method,
+  headers,
+  payload,
+)
 
+// Очищаем запрос и введенные данные
 const handleReset = () => {
   reset()
   headers.value = {}
@@ -103,17 +123,10 @@ const handleReset = () => {
   selectedFile.value = null
 }
 
-const onHeadersChange = (newHeaders: Record<string, string>) => {
-  headers.value = newHeaders
-}
-
-const onBodyChange = (newBody: Record<string, any>) => {
-  body.value = newBody
-}
-
+// Проверяем флаги статуса для стилизации тега
 const statusType = computed(() => {
-  if (status.value === 'success') return 'success'
-  if (status.value === 'error') return 'error'
+  if (isSuccess.value) return 'success'
+  if (isError.value) return 'error'
   return 'info'
 })
 </script>

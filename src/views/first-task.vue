@@ -9,7 +9,7 @@
             <component
               :is="field.component"
               v-model:value="values[field.key]"
-              @update:value="() => validateField(field.key)"
+              @update:value="validateField(field.key)"
               :status="
                 errors[field.key] ? 'error' : errors[field.key] === null ? 'success' : undefined
               "
@@ -63,6 +63,7 @@ import { useFormValidation } from '@/composables/use-form-validation'
 import { validator } from '@/utils/validators'
 import type { ValidationSchema } from '@/utils/types'
 
+// Типизируем форму
 type Values = {
   name: string | null
   username: string | null
@@ -71,6 +72,7 @@ type Values = {
   color: string | null
 }
 
+// Типизируем поля, которые отрисовывам в template
 type Field = {
   key: keyof Values
   label: string
@@ -78,6 +80,7 @@ type Field = {
   props?: Record<string, any>
 }
 
+// Поля, которые отрисовывам в template
 const fields: Field[] = [
   { key: 'name', label: 'Имя (RU)', component: markRaw(NInput) },
   { key: 'username', label: 'Логин (EN)', component: markRaw(NInput) },
@@ -94,6 +97,7 @@ const fields: Field[] = [
   { key: 'color', label: 'Цвет', component: markRaw(NColorPicker) },
 ]
 
+// Форма
 const values = reactive<Values>({
   name: null,
   username: null,
@@ -102,32 +106,37 @@ const values = reactive<Values>({
   color: null,
 })
 
+// Схема для валидации
 const schema: ValidationSchema<Values> = {
   name: validator.string().required().ru(),
   username: validator.string().required().en().min(3),
   age: validator.number().required().min(14).max(99),
   birthday: validator.date().between('1900-01-01', Date.now()),
   color: validator.string().custom((value) => {
-    if (!value) return false
-    const match = value.match(/rgba?\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\s*\)/)
-    return match ? Number(match[1]) > 0 : true
+    if (!value) return true
+
+    const regex =
+      /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?!0(?:\.0+)?\s*\))([\d.]+)\s*\)$/i
+
+    return regex.test(value)
   }, 'Прозрачный цвет недопустим'),
 }
 
-const schemaPreview = `
-{
+// Текст схемы валидации для демонстрации в template
+const schemaPreview = `{
   name: validator.string().required().ru(),
   username: validator.string().required().en().min(3),
   age: validator.number().required().min(14).max(99),
-  birthday: validator.date().between('1900-01-01', Date.now())
-  color: validator.boolean()
-    .custom(value => {
-      if (!value) return false
-      const match = value.match(/rgba?\(\s*\d+,\s*\d+,\s*\d+,\s*([\d.]+)\s*\)/)
-      return match ? Number(match[1]) > 0 : true
-    }, 'Прозрачный цвет недопустим')
+  birthday: validator.date().between('1900-01-01', Date.now()),
+  color: validator.string().custom((value) => {
+    if (!value) return true
+
+    const regex = /^rgba\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(?!0(?:\.0+)?\s*\))([\d.]+)\s*\)$/i;
+    
+    return regex.test(value)
+  }, 'Прозрачный цвет недопустим'),
 }
 `
-
+// Используем композаблу
 const { errors, isValid, validateField, validateAll, reset } = useFormValidation(values, schema)
 </script>

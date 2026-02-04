@@ -43,6 +43,16 @@ function onMenuSelect(key: string) {
   box-sizing: border-box;
 }
 
+pre {
+  background: #282a36;
+  color: #f8f8f2;
+  padding: 20px;
+  border-radius: 8px;
+  font-family: 'Fira Code', monospace;
+  line-height: 1.6;
+  overflow: auto;
+}
+
 .fade-enter-active,
 .fade-leave-active {
   transition: opacity 0.5s ease;
